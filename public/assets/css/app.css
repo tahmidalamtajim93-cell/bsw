@@ -1,0 +1,43 @@
+:root{--bsw-green:#0B7A4B;--bsw-blue:#1769AA;--bsw-navy:#10243A;--bsw-light:#F5F8FA;--bs-body-font-family:'Hind Siliguri',system-ui,sans-serif}
+[data-bs-theme=light]{--bs-body-bg:#F5F8FA;--bs-primary:#0B7A4B;--bs-link-color-rgb:23,105,170}
+h1,h2,h3,.navbar-brand{font-family:'Poppins','Hind Siliguri',sans-serif}
+.btn-primary{--bs-btn-bg:#0B7A4B;--bs-btn-border-color:#0B7A4B;--bs-btn-hover-bg:#096340;--bs-btn-hover-border-color:#096340;--bs-btn-active-bg:#075235;--bs-btn-active-border-color:#075235;--bs-btn-disabled-bg:#0B7A4B}
+.btn-outline-primary{--bs-btn-color:#1769AA;--bs-btn-border-color:#1769AA;--bs-btn-hover-bg:#1769AA;--bs-btn-hover-border-color:#1769AA;--bs-btn-active-bg:#1769AA}
+[data-bs-theme=dark] .btn-outline-primary{--bs-btn-color:#7cc0f5;--bs-btn-border-color:#7cc0f5}
+.text-primary{color:var(--bsw-green)!important}
+.brandbar{background:var(--bsw-navy);border-bottom:3px solid var(--bsw-green)}
+.card{border-radius:14px;border-color:var(--bs-border-color-translucent);box-shadow:0 2px 10px rgba(16,36,58,.06)}
+.lift{transition:transform .2s,box-shadow .2s}.lift:hover{transform:translateY(-4px);box-shadow:0 10px 24px rgba(16,36,58,.14)}
+.cover{height:190px;object-fit:cover;border-radius:14px 14px 0 0}
+.avatar{width:120px;height:140px;object-fit:cover;border-radius:10px}
+.narrow{max-width:720px}
+.section-title{border-left:5px solid var(--bsw-green);padding-left:.7rem;margin-bottom:1rem}
+.hero{background:linear-gradient(125deg,var(--bsw-navy),var(--bsw-blue) 55%,var(--bsw-green));color:#fff;padding:4.5rem 0}
+.hero p{max-width:620px;font-size:1.15rem}
+.site-footer{background:var(--bsw-navy);color:#dbe6f0;padding:2rem 0;margin-top:3rem}
+.preview-bar{background:#ffd666;color:#222;text-align:center;padding:.4rem}.preview-bar a{color:#10243A}
+progress{width:100%;height:14px;accent-color:var(--bsw-green)}
+.progress{background:none;height:auto}
+.auth-wrap{min-height:100vh;display:grid;place-items:center;padding:1rem}.auth-card{width:100%;max-width:420px}
+.admin-shell{display:flex;align-items:flex-start}
+.sidebar{width:250px;flex:none}
+.sidebar a{display:block;padding:.35rem .6rem;border-radius:8px;text-decoration:none;color:var(--bs-body-color)}
+.sidebar a:hover{background:rgba(11,122,75,.12);color:var(--bsw-green)}
+.sidebar h6{margin:1rem .6rem .3rem;text-transform:uppercase;font-size:.72rem;color:var(--bs-secondary-color)}
+.admin-main{flex:1;min-width:0;width:100%;padding:1.25rem}
+@media(max-width:991.98px){.admin-shell{display:block}.sidebar{width:auto}}
+input,select,textarea{max-width:100%}
+@media(min-width:992px){.sidebar{border-right:1px solid var(--bs-border-color);min-height:calc(100vh - 60px)}}
+.stat{border-top:4px solid var(--bsw-green)}.stat i{font-size:1.4rem;color:var(--bsw-blue)}.stat-value{font:700 1.45rem 'Poppins',sans-serif;overflow-wrap:anywhere}.stat-label{font-size:.85rem;color:var(--bs-secondary-color)}
+.soon{min-height:100vh;display:grid;place-items:center;text-align:center;color:#fff;padding:3rem 1rem;background:radial-gradient(circle at 15% 10%,rgba(23,105,170,.65),transparent 45%),radial-gradient(circle at 85% 90%,rgba(11,122,75,.75),transparent 45%),var(--bsw-navy)}
+.soon-inner{animation:rise .9s ease both;max-width:720px}
+.soon h1{font-size:clamp(1.5rem,5vw,2.7rem);letter-spacing:.04em;margin:1.2rem 0 .5rem}
+.soon h2{font-size:clamp(1.1rem,3.5vw,1.6rem);font-weight:500;color:#9fe3c4}
+.launch-badge{display:inline-block;border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:.4rem 1.2rem;margin:.5rem 0}
+.countdown{display:flex;justify-content:center;gap:.6rem;margin:1.2rem 0}
+.countdown div{background:rgba(255,255,255,.1);border-radius:12px;padding:.7rem 0;width:78px}.countdown b{display:block;font-size:1.6rem}.countdown span{font-size:.75rem;opacity:.8}
+.tagline{margin-top:1.5rem;opacity:.85}
+.soon-lang{position:absolute;top:1rem;right:1rem}.soon-lang a{color:#fff}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.no-print{display:none!important}.admin-main{padding:0}body{background:#fff}}

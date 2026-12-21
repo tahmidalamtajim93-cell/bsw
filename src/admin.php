@@ -1,0 +1,228 @@
+<?php
+declare(strict_types=1);
+
+function auth_card(string $title, string $inner): string
+{
+    return '<div class="auth-wrap"><div class="card auth-card"><div class="card-body p-4"><img src="/assets/images/logo.svg" width="64" height="64" alt="BSW logo" class="d-block mx-auto mb-3"><h1 class="h4 text-center mb-4">' . e($title) . '</h1>' . $inner . '</div></div></div>';
+}
+function input(string $name, string $label, string $type = 'text', string $value = '', string $extra = 'required'): string
+{
+    return '<div class="mb-3"><label class="form-label" for="i_' . $name . '">' . e($label) . '</label><input class="form-control" id="i_' . $name . '" name="' . $name . '" type="' . $type . '" value="' . e($value) . '" ' . $extra . '></div>';
+}
+
+/** First-run only: creates the first superadmin. Needs the SETUP_KEY env var; disabled forever once an admin exists. */
+function admin_setup(): void
+{
+    $key = (string)getenv('SETUP_KEY');
+    if ((int)val('SELECT count(*) FROM administrators') > 0 || strlen($key) < 16) abort(404);
+    $err = '';
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        $email = strtolower(post('email'));
+        $pw = (string)($_POST['password'] ?? '');
+        if (rate_limited('setup')) $err = 'Too many attempts. Wait 15 minutes.';
+        elseif (!hash_equals($key, post('setup_key'))) { record_attempt('setup'); $err = 'Setup key is wrong.'; }
+        elseif (post('name') === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) $err = 'Enter your name and a valid email.';
+        elseif ($p = password_problem($pw)) $err = $p;
+        else {
+            // The WHERE clause prevents two simultaneous setups.
+            run("INSERT INTO administrators(name,email,password_hash,role) SELECT ?,?,?,'superadmin' WHERE NOT EXISTS (SELECT 1 FROM administrators)", [mb_substr(post('name'), 0, 120), $email, password_hash($pw, PASSWORD_DEFAULT)]);
+            flash('Administrator created. Please log in.');
+            redirect('/admin/login');
+        }
+    }
+    page('Setup', auth_card('Create first administrator', ($err ? '<div class="alert alert-danger">' . e($err) . '</div>' : '') . '<form method="post">' . csrf_field() . input('setup_key', 'Setup key (from your hosting dashboard)', 'password') . input('name', 'Your name', 'text', post('name')) . input('email', 'Email', 'email', post('email')) . input('password', 'New password (10+ characters)', 'password', '', 'required minlength="10" autocomplete="new-password"') . '<button class="btn btn-primary w-100">Create administrator</button></form>'), 'bare');
+}
+
+function admin_login(): void
+{
+    if (current_admin()) redirect('/admin');
+    $err = '';
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        $email = strtolower(post('email'));
+        if (rate_limited("admin:$email")) { http_response_code(429); $err = 'Too many failed attempts. Try again in 15 minutes.'; }
+        else {
+            $user = check_login("admin:$email", row('SELECT * FROM administrators WHERE email=? AND is_active', [$email]), (string)($_POST['password'] ?? ''));
+            if ($user) { start_admin_session($user); log_activity('login'); redirect('/admin'); }
+            $err = 'Email or password is incorrect.';
+        }
+    }
+    page('Admin login', auth_card('Administrator login', ($err ? '<div class="alert alert-danger">' . e($err) . '</div>' : '') . '<form method="post">' . csrf_field() . input('email', 'Email', 'email', post('email'), 'required autocomplete="username"') . input('password', 'Password', 'password', '', 'required autocomplete="current-password"') . '<button class="btn btn-primary w-100">Log in</button></form>'), 'bare');
+}
+
+function totals(?string $from = null, ?string $to = null): array
+{
+    $from ??= '1900-01-01';
+    $to ??= '2999-12-31';
+    $d = (float)val("SELECT COALESCE(sum(amount),0) FROM donations WHERE status='verified' AND donated_on BETWEEN ? AND ?", [$from, $to]);
+    $i = (float)val('SELECT COALESCE(sum(amount),0) FROM income WHERE txn_date BETWEEN ? AND ?', [$from, $to]);
+    $x = (float)val('SELECT COALESCE(sum(amount),0) FROM expenses WHERE txn_date BETWEEN ? AND ?', [$from, $to]);
+    return ['donations' => $d, 'other' => $i, 'income' => $d + $i, 'expenses' => $x, 'balance' => $d + $i - $x];
+}
+
+function admin_dashboard(): void
+{
+    $a = require_admin();
+    $money = in_array($a['role'], ['superadmin', 'finance'], true);
+    $stats = [
+        ['Total members', (int)val('SELECT count(*) FROM members'), 'people-fill'],
+        ['Active members', (int)val("SELECT count(*) FROM members WHERE status='active'"), 'person-check-fill'],
+        ['Upcoming events', (int)val("SELECT count(*) FROM events WHERE status='upcoming'"), 'calendar-event'],
+        ['Completed events', (int)val("SELECT count(*) FROM events WHERE status='completed'"), 'calendar-check'],
+    ];
+    if ($money) {
+        $t = totals();
+        array_push($stats, ['Total donations', money($t['donations']), 'heart-fill'], ['Total income (incl. donations)', money($t['income']), 'arrow-down-circle'], ['Total expenses', money($t['expenses']), 'arrow-up-circle'], ['Current balance', money($t['balance']), 'wallet2']);
+    }
+    $launched = site_launched();
+    $h = '<h1 class="h3">Welcome, ' . e($a['name']) . '</h1><p class="text-secondary">' . date('l, d F Y · g:i A') . ' (Asia/Dhaka)</p>';
+    $h .= '<div class="alert alert-' . ($launched ? 'success' : 'info') . '">' . ($launched ? 'The public website is <strong>LIVE</strong>.' : 'Pre-launch mode: visitors see the Coming Soon page. <a href="/preview">Preview the public website</a>.') . '</div>';
+    $h .= '<div class="row g-3 mb-4">';
+    foreach ($stats as [$label, $value, $icon]) $h .= '<div class="col-6 col-lg-3"><div class="card stat h-100"><div class="card-body"><i class="bi bi-' . $icon . '"></i><div class="stat-value">' . e($value) . '</div><div class="stat-label">' . e($label) . '</div></div></div></div>';
+    $h .= '</div>';
+    $quick = $a['role'] === 'finance' ? [['donations', 'Record donation'], ['income', 'Add income'], ['expenses', 'Add expense']] : [['members', 'Add member'], ['events', 'Create event'], ['notices', 'Publish notice'], ['tournaments', 'New tournament']];
+    if ($a['role'] === 'superadmin') $quick[] = ['donations', 'Record donation'];
+    $h .= '<div class="card mb-3"><div class="card-body"><h2 class="h5">Quick actions</h2>';
+    foreach ($quick as [$m, $l]) $h .= '<a class="btn btn-outline-primary me-2 mb-2" href="/admin/m/' . $m . '/new">' . $l . '</a>';
+    $h .= '</div></div>';
+
+    $notes = [];
+    if ($n = (int)val("SELECT count(*) FROM members WHERE status='pending'")) $notes[] = [$n . ' member application(s) awaiting approval', '/admin/m/members?status=pending'];
+    if ($n = (int)val("SELECT count(*) FROM event_registrations WHERE status='pending'")) $notes[] = [$n . ' event registration(s) pending', '/admin/m/event_registrations?status=pending'];
+    if ($money && ($n = (int)val("SELECT count(*) FROM donations WHERE status='pending'"))) $notes[] = [$n . ' donation(s) awaiting verification', '/admin/m/donations?status=pending'];
+    $h .= '<div class="row g-3"><div class="col-lg-5"><div class="card h-100"><div class="card-body"><h2 class="h5">Notifications</h2>';
+    foreach ($notes as [$l, $u]) $h .= '<a class="d-block mb-2" href="' . e($u) . '">• ' . e($l) . '</a>';
+    if (!$notes) $h .= '<p class="text-secondary mb-0">Nothing needs attention.</p>';
+    $h .= '</div></div></div><div class="col-lg-7"><div class="card h-100"><div class="card-body"><h2 class="h5">Recent activities</h2><ul class="list-group list-group-flush">';
+    foreach (rows('SELECT l.*, a.name FROM activity_logs l LEFT JOIN administrators a ON a.id=l.admin_id ORDER BY l.id DESC LIMIT 10') as $l) $h .= '<li class="list-group-item px-0 small"><strong>' . e($l['name'] ?? '—') . '</strong> ' . e($l['action'] . ' ' . $l['details']) . '<span class="text-secondary float-end">' . e(date('d M, g:i A', strtotime($l['created_at']))) . '</span></li>';
+    $h .= '</ul></div></div></div></div>';
+    page('Dashboard', $h, 'admin');
+}
+
+function admin_member_status(int $id): void
+{
+    require_admin(['editor']);
+    csrf_check();
+    $s = post('status');
+    if (!in_array($s, ['active', 'rejected'], true)) abort(422);
+    run('UPDATE members SET status=? WHERE id=?', [$s, $id]);
+    assign_membership_no($id);
+    log_activity('member ' . ($s === 'active' ? 'approved' : 'rejected'), "#$id");
+    flash('Member updated.');
+    redirect('/admin/m/members');
+}
+
+function admin_settings(): void
+{
+    require_admin(['superadmin']);
+    $text = ['announcement_en' => 'Launch announcement (English)', 'announcement_bn' => 'Launch announcement (Bangla)', 'about_en' => 'About (English)', 'about_bn' => 'About (Bangla)', 'contact_phone' => 'Public contact phone', 'contact_email' => 'Public contact email'];
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        if (post('action') === 'launch' || post('action') === 'unlaunch') {
+            $me = current_admin();
+            if (!password_verify((string)($_POST['password'] ?? ''), $me['password_hash'])) flash('Password is incorrect. Launch switch not changed.', 'danger');
+            else {
+                $on = post('action') === 'launch';
+                save_setting('public_launched', $on ? '1' : '0');
+                log_activity($on ? 'LAUNCHED public site' : 'locked public site');
+                flash($on ? 'The public website is now LIVE. Eid Mubarak!' : 'Public website locked again.');
+            }
+        } else {
+            $d = DateTime::createFromFormat('!Y-m-d\TH:i', post('launch_date'));
+            if ($d) save_setting('launch_date', post('launch_date'));
+            foreach ($text as $k => $_) save_setting($k, mb_substr(post($k), 0, 3000));
+            log_activity('settings updated');
+            flash('Settings saved.');
+        }
+        redirect('/admin/settings');
+    }
+    $on = site_launched();
+    $h = '<h1 class="h3 mb-3">Launch & settings</h1><div class="card card-body mb-4 border-' . ($on ? 'success' : 'warning') . '"><h2 class="h5">Public launch switch</h2><p>Status: <strong>' . ($on ? 'LIVE — public features are open' : 'LOCKED — visitors see Coming Soon') . '</strong></p><form method="post" data-confirm="' . ($on ? 'Lock the public website?' : 'Open the website to everyone now?') . '" class="row g-2">' . csrf_field() . '<input type="hidden" name="action" value="' . ($on ? 'unlaunch' : 'launch') . '"><div class="col-sm-6"><input class="form-control" type="password" name="password" placeholder="Your password to confirm" aria-label="Your password" required></div><div class="col-auto"><button class="btn btn-' . ($on ? 'outline-danger' : 'success') . '">' . ($on ? 'Lock public site' : 'Launch public website') . '</button></div></form></div>';
+    $h .= '<form method="post" class="card card-body">' . csrf_field() . input('launch_date', 'Launch date & time (Asia/Dhaka) — countdown only; adjust after the moon sighting', 'datetime-local', setting('launch_date'));
+    foreach ($text as $k => $l) {
+        if (str_starts_with($k, 'contact')) $h .= input($k, $l, 'text', setting($k), '');
+        else $h .= '<div class="mb-3"><label class="form-label" for="s_' . $k . '">' . e($l) . '</label><textarea class="form-control" id="s_' . $k . '" name="' . $k . '" rows="3">' . e(setting($k)) . '</textarea></div>';
+    }
+    $h .= '<button class="btn btn-primary align-self-start">Save settings</button></form>';
+    page('Settings', $h, 'admin');
+}
+
+function admin_users(): void
+{
+    $me = require_admin(['superadmin']);
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        $action = post('action');
+        $id = (int)post('id');
+        try {
+            if ($action === 'create') {
+                $email = strtolower(post('email'));
+                $pw = (string)($_POST['password'] ?? '');
+                $role = post('role');
+                if (post('name') === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || !in_array($role, ['superadmin', 'editor', 'finance'], true)) throw new InvalidArgumentException('Fill in all fields correctly.');
+                if ($p = password_problem($pw)) throw new InvalidArgumentException($p);
+                run('INSERT INTO administrators(name,email,password_hash,role) VALUES(?,?,?,?)', [mb_substr(post('name'), 0, 120), $email, password_hash($pw, PASSWORD_DEFAULT), $role]);
+                log_activity('admin created', $email);
+                flash('Administrator added.');
+            } elseif ($action === 'toggle' && $id !== (int)$me['id']) {
+                run('UPDATE administrators SET is_active = NOT is_active WHERE id=?', [$id]);
+                log_activity('admin toggled', "#$id");
+                flash('Administrator updated.');
+            }
+        } catch (Throwable $ex) { flash(db_error_message($ex), 'danger'); }
+        redirect('/admin/users');
+    }
+    $h = '<h1 class="h3 mb-3">Administrators</h1><div class="card mb-4"><div class="table-responsive"><table class="table mb-0 align-middle"><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr>';
+    foreach (rows('SELECT * FROM administrators ORDER BY id') as $u) {
+        $h .= '<tr><td>' . e($u['name']) . '</td><td>' . e($u['email']) . '</td><td>' . e($u['role']) . '</td><td>' . ($u['is_active'] ? 'Active' : 'Disabled') . '</td><td>' . ((int)$u['id'] !== (int)$me['id'] ? action_button('/admin/users', $u['is_active'] ? 'Disable' : 'Enable', 'secondary', ['action' => 'toggle', 'id' => $u['id']]) : '(you)') . '</td></tr>';
+    }
+    $h .= '</table></div></div><form method="post" class="card card-body">' . csrf_field() . '<input type="hidden" name="action" value="create"><h2 class="h5">Add administrator</h2>' . input('name', 'Name') . input('email', 'Email', 'email') . input('password', 'Temporary password (10+ characters)', 'password', '', 'required minlength="10" autocomplete="new-password"') . '<div class="mb-3"><label class="form-label" for="role">Role</label><select class="form-select" id="role" name="role"><option value="editor">Editor (members, sports, events, news, welfare)</option><option value="finance">Finance (donations, income, expenses, reports)</option><option value="superadmin">Super admin (everything)</option></select></div><button class="btn btn-primary align-self-start">Add</button></form>';
+    page('Administrators', $h, 'admin');
+}
+
+function admin_password(): void
+{
+    $me = require_admin();
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        $new = (string)($_POST['new'] ?? '');
+        if (!password_verify((string)($_POST['current'] ?? ''), $me['password_hash'])) flash('Current password is wrong.', 'danger');
+        elseif ($p = password_problem($new)) flash($p, 'danger');
+        else {
+            $hash = password_hash($new, PASSWORD_DEFAULT);
+            run('UPDATE administrators SET password_hash=? WHERE id=?', [$hash, (int)$me['id']]);
+            log_activity('password changed');
+            start_admin_session(['id' => $me['id'], 'password_hash' => $hash]);
+            flash('Password changed.');
+        }
+        redirect('/admin/password');
+    }
+    page('Change password', '<h1 class="h3 mb-3">Change password</h1><form method="post" class="card card-body">' . csrf_field() . input('current', 'Current password', 'password') . input('new', 'New password', 'password', '', 'required minlength="10" autocomplete="new-password"') . '<button class="btn btn-primary align-self-start">Change password</button></form>', 'admin');
+}
+
+const BACKUP_TABLES = ['administrators', 'files', 'members', 'member_documents', 'sports_categories', 'tournaments', 'teams', 'players', 'matches', 'events', 'event_registrations', 'notices', 'donations', 'income', 'expenses', 'welfare_projects', 'beneficiaries', 'gallery', 'documents', 'activity_logs', 'website_settings'];
+
+function admin_backup(): void
+{
+    require_admin(['superadmin']);
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        page('Backup', '<h1 class="h3 mb-3">Backup</h1><div class="card card-body"><p>Downloads every record and uploaded file as one compressed file. It contains private data and password hashes, so keep it somewhere safe. Restoring is described in BACKUP.md.</p><form method="post">' . csrf_field() . '<button class="btn btn-primary">Download backup now</button></form></div>', 'admin');
+        return;
+    }
+    csrf_check();
+    log_activity('backup downloaded');
+    $out = ['app' => 'bsw', 'version' => 1, 'created' => date('c'), 'tables' => []];
+    db()->beginTransaction();
+    db()->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+    foreach (BACKUP_TABLES as $tb) {
+        $data = rows("SELECT * FROM $tb");
+        if ($tb === 'files') foreach ($data as &$r) $r['data'] = base64_encode(file_bytes($r['data']));
+        unset($r);
+        $out['tables'][$tb] = $data;
+    }
+    db()->commit();
+    header('Content-Type: application/gzip');
+    header('Content-Disposition: attachment; filename="bsw-backup-' . date('Y-m-d-His') . '.json.gz"');
+    echo gzencode(json_encode($out, JSON_UNESCAPED_UNICODE));
+}
