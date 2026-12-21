@@ -1,12 +1,29 @@
 <?php
 declare(strict_types=1);
 
+/** Decorative night-match scene: moon, stars, floodlights and a pitch. Pure SVG + CSS, no data. */
+function night_scene(bool $ball = true): string
+{
+    $stars = '';
+    foreach ([[6,12],[14,30],[23,8],[31,22],[40,6],[52,15],[61,5],[69,24],[77,10],[86,32],[93,16],[11,48],[89,52],[46,30],[58,36]] as $i => [$x, $y]) $stars .= '<i style="left:' . $x . '%;top:' . $y . '%;animation-delay:-' . ($i * 0.7) . 's"></i>';
+    $tower = fn(string $side) => '<div class="tower ' . $side . '"><span class="beam"></span><span class="lamps">' . str_repeat('<b></b>', 6) . '</span><span class="pole"></span></div>';
+    return '<div class="scene" aria-hidden="true"><div class="stars">' . $stars . '</div>
+    <svg class="moon" viewBox="0 0 100 100"><path d="M62 8a44 44 0 1 0 30 62A36 36 0 0 1 62 8z" fill="#F4C95D"/></svg>'
+    . $tower('left') . $tower('right') .
+    '<svg class="pitch" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMax slice">
+      <path d="M0 70Q600 20 1200 70V220H0Z" fill="#0B7A4B"/>
+      <g fill="#0d8a55"><path d="M250 52 130 220H290L360 45Z"/><path d="M490 45 450 220H600L600 45Z"/><path d="M710 45 750 220H910L840 45Z"/><path d="M950 52 1070 220H1200L1200 90 1060 62Z"/></g>
+      <g fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3"><path d="M0 70Q600 20 1200 70"/><path d="M600 46V220"/><ellipse cx="600" cy="126" rx="150" ry="48"/></g>
+    </svg>'
+    . ($ball ? '<div class="ball-run"><div class="ball-hop"><svg class="ball" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#fff" stroke="#10243A" stroke-width="4"/><g fill="#10243A"><path d="M50 32 67 45 60 65H40L33 45Z"/><path d="M50 4 60 12 50 20 40 12ZM94 38 92 52 80 46 82 33ZM78 88 66 94 64 81 75 76ZM22 88 25 76 36 81 34 94ZM6 38 18 33 20 46 8 52Z"/></g></svg></div></div>' : '') . '</div>';
+}
+
 function coming_soon(): void
 {
     $date = setting('launch_date');
     $ann = setting(LANG === 'bn' ? 'announcement_bn' : 'announcement_en');
-    $h = '<main class="soon"><div class="soon-lang"><a href="?lang=en">English</a> · <a href="?lang=bn">বাংলা</a></div><div class="soon-inner">
-    <img src="/assets/images/logo.svg" width="110" height="110" alt="BSW logo">
+    $h = '<main class="soon">' . night_scene() . '<div class="soon-lang"><a href="?lang=en">English</a> · <a href="?lang=bn">বাংলা</a></div><div class="soon-inner">
+    <span class="crest"><img src="/assets/images/logo.svg" width="96" height="96" alt="BSW logo"></span>
     <h1>BARAKAH SPORTS &amp; WELFARE</h1>
     <h2>' . e(t('Something meaningful is coming!', 'অর্থবহ কিছু আসছে!')) . '</h2>
     <p>' . e(t('We are preparing our official digital platform.', 'আমরা আমাদের অফিসিয়াল ডিজিটাল প্ল্যাটফর্ম প্রস্তুত করছি।')) . '</p>
@@ -63,7 +80,7 @@ const PUBLISHED_NOTICES = 'SELECT * FROM notices WHERE is_published AND publishe
 function public_home(): void
 {
     $about = setting(LANG === 'bn' ? 'about_bn' : 'about_en');
-    $h = '<header class="hero"><div class="container"><h1>Barakah Sports &amp; Welfare</h1><p>' . e($about) . '</p><a class="btn btn-light btn-lg me-2" href="/join">' . e(t('Become a member', 'সদস্য হোন')) . '</a><a class="btn btn-outline-light btn-lg" href="/events">' . e(t('See events', 'ইভেন্ট দেখুন')) . '</a></div></header>';
+    $h = '<header class="hero">' . night_scene() . '<div class="container"><h1>Barakah Sports &amp; Welfare</h1><p>' . e($about) . '</p><a class="btn btn-light btn-lg me-2" href="/join">' . e(t('Become a member', 'সদস্য হোন')) . '</a><a class="btn btn-outline-light btn-lg" href="/events">' . e(t('See events', 'ইভেন্ট দেখুন')) . '</a></div></header>';
     $h .= section(t('Latest news', 'সর্বশেষ খবর'), notice_cards(rows(PUBLISHED_NOTICES . ' ORDER BY is_featured DESC, published_on DESC LIMIT 3')));
     $h .= section(t('Upcoming events', 'আসন্ন ইভেন্ট'), event_cards(rows("SELECT * FROM events WHERE status IN ('upcoming','ongoing') ORDER BY event_date LIMIT 3")));
     $people = [[t('Project Owner & Director', 'প্রকল্প স্বত্বাধিকারী ও পরিচালক'), 'Tahmid Alam Tajim'], [t('President', 'সভাপতি'), 'Limon Sadeq'], [t('Committee Member', 'কমিটি সদস্য'), 'Siam'], [t('Committee Member', 'কমিটি সদস্য'), 'Rakib'], [t('Committee Member', 'কমিটি সদস্য'), 'Hasan']];

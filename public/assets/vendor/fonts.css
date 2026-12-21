@@ -1,0 +1,12 @@
+@font-face{font-family:'Hind Siliguri';font-weight:400;font-display:swap;src:url(fonts/hind-siliguri-bengali-400-normal.woff2) format('woff2');unicode-range:U+0964-0965,U+0981-09FB,U+200C-200D,U+20B9,U+25CC}
+@font-face{font-family:'Hind Siliguri';font-weight:400;font-display:swap;src:url(fonts/hind-siliguri-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2013-2014,U+2018-201D,U+2026,U+2212}
+@font-face{font-family:'Hind Siliguri';font-weight:500;font-display:swap;src:url(fonts/hind-siliguri-bengali-500-normal.woff2) format('woff2');unicode-range:U+0964-0965,U+0981-09FB,U+200C-200D,U+20B9,U+25CC}
+@font-face{font-family:'Hind Siliguri';font-weight:500;font-display:swap;src:url(fonts/hind-siliguri-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2013-2014,U+2018-201D,U+2026,U+2212}
+@font-face{font-family:'Hind Siliguri';font-weight:700;font-display:swap;src:url(fonts/hind-siliguri-bengali-700-normal.woff2) format('woff2');unicode-range:U+0964-0965,U+0981-09FB,U+200C-200D,U+20B9,U+25CC}
+@font-face{font-family:'Hind Siliguri';font-weight:700;font-display:swap;src:url(fonts/hind-siliguri-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2013-2014,U+2018-201D,U+2026,U+2212}
+@font-face{font-family:'Poppins';font-weight:500;font-display:swap;src:url(fonts/poppins-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2013-2014,U+2018-201D,U+2026,U+2212}
+@font-face{font-family:'Poppins';font-weight:700;font-display:swap;src:url(fonts/poppins-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2013-2014,U+2018-201D,U+2026,U+2212}
+@font-face{font-family:'Anek Bangla';font-weight:600;font-display:swap;src:url(fonts/anek-bangla-bengali-600-normal.woff2) format('woff2');unicode-range:U+0964-0965,U+0981-09FB,U+200C-200D,U+25CC}
+@font-face{font-family:'Anek Bangla';font-weight:600;font-display:swap;src:url(fonts/anek-bangla-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2013-2014,U+2018-201D,U+2026}
+@font-face{font-family:'Anek Bangla';font-weight:800;font-display:swap;src:url(fonts/anek-bangla-bengali-800-normal.woff2) format('woff2');unicode-range:U+0964-0965,U+0981-09FB,U+200C-200D,U+25CC}
+@font-face{font-family:'Anek Bangla';font-weight:800;font-display:swap;src:url(fonts/anek-bangla-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2013-2014,U+2018-201D,U+2026}

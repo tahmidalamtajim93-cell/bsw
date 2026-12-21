@@ -1,4 +1,4 @@
-vendor/
+/vendor/
 .env
 *.log
 *.json.gz

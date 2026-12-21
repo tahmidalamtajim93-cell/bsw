@@ -11,8 +11,8 @@ $admin = $layout === 'admin' ? current_admin() : null;
 <link rel="icon" href="/assets/images/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/vendor/bootstrap.min.css">
 <link rel="stylesheet" href="/assets/vendor/bi/bootstrap-icons.min.css">
-<link rel="stylesheet" href="/assets/vendor/fonts.css">
-<link rel="stylesheet" href="/assets/css/app.css">
+<link rel="stylesheet" href="/assets/vendor/fonts.css?v=2">
+<link rel="stylesheet" href="/assets/css/app.css?v=2">
 <script src="/assets/js/theme.js"></script>
 </head>
 <body>
@@ -58,5 +58,5 @@ if ($layout === 'admin' && $admin):
 <?php if ($alerts): ?><div class="container pt-3"><?= $alerts ?></div><?php endif ?><?= $body ?>
 <?php endif ?>
 <script src="/assets/vendor/bootstrap.bundle.min.js"></script>
-<script src="/assets/js/app.js"></script>
+<script src="/assets/js/app.js?v=2"></script>
 </body></html>
