@@ -79,13 +79,39 @@ function admin_dashboard(): void
     $h = '<h1 class="h3">Welcome, ' . e($a['name']) . '</h1><p class="text-secondary">' . date('l, d F Y · g:i A') . ' (Asia/Dhaka)</p>';
     $h .= '<div class="alert alert-' . ($launched ? 'success' : 'info') . '">' . ($launched ? 'The public website is <strong>LIVE</strong>.' : 'Pre-launch mode: visitors see the Coming Soon page. <a href="/preview">Preview the public website</a>.') . '</div>';
     $h .= '<div class="row g-3 mb-4">';
-    foreach ($stats as [$label, $value, $icon]) $h .= '<div class="col-6 col-lg-3"><div class="card stat h-100"><div class="card-body"><i class="bi bi-' . $icon . '"></i><div class="stat-value">' . e($value) . '</div><div class="stat-label">' . e($label) . '</div></div></div></div>';
+    $tones = ['green', 'blue', 'amber', 'teal', 'rose', 'green', 'blue', 'navy'];
+    foreach ($stats as $i => [$label, $value, $icon]) $h .= '<div class="col-6 col-lg-3"><div class="card stat tone-' . $tones[$i] . ' h-100"><div class="card-body"><i class="bi bi-' . $icon . '"></i><div class="stat-value">' . e($value) . '</div><div class="stat-label">' . e($label) . '</div></div></div></div>';
     $h .= '</div>';
     $quick = $a['role'] === 'finance' ? [['donations', 'Record donation'], ['income', 'Add income'], ['expenses', 'Add expense']] : [['members', 'Add member'], ['events', 'Create event'], ['notices', 'Publish notice'], ['tournaments', 'New tournament']];
     if ($a['role'] === 'superadmin') $quick[] = ['donations', 'Record donation'];
     $h .= '<div class="card mb-3"><div class="card-body"><h2 class="h5">Quick actions</h2>';
     foreach ($quick as [$m, $l]) $h .= '<a class="btn btn-outline-primary me-2 mb-2" href="/admin/m/' . $m . '/new">' . $l . '</a>';
     $h .= '</div></div>';
+
+    // ---- charts (pure CSS, no libraries) ----
+    $h .= '<div class="row g-3 mb-3">';
+    $ms = ['active' => '#0B7A4B', 'pending' => '#F4C95D', 'inactive' => '#8aa0b5', 'rejected' => '#d9534f'];
+    $counts = array_column(rows('SELECT status, count(*) AS n FROM members GROUP BY status'), 'n', 'status');
+    $tot = array_sum($counts);
+    $acc = 0; $stops = [];
+    foreach ($ms as $k => $col) { $n = (int)($counts[$k] ?? 0); if (!$n) continue; $a = $acc / $tot * 100; $acc += $n; $stops[] = "$col {$a}% " . ($acc / $tot * 100) . '%'; }
+    $ring = $tot ? 'conic-gradient(' . implode(',', $stops) . ')' : 'conic-gradient(#dfe7ee 0 100%)';
+    $h .= '<div class="col-lg-4"><div class="card h-100"><div class="card-body"><h2 class="h5">Members by status</h2><div class="donut" style="background:' . $ring . '"><span>' . $tot . '<small>members</small></span></div><ul class="legend">';
+    foreach ($ms as $k => $col) $h .= '<li><i style="background:' . $col . '"></i>' . ucfirst($k) . ' <b>' . (int)($counts[$k] ?? 0) . '</b></li>';
+    $h .= '</ul></div></div></div>';
+    if ($money) {
+        $mon = rows("SELECT to_char(m,'Mon') AS lbl, to_char(m,'YYYY-MM') AS ym FROM generate_series(date_trunc('month',CURRENT_DATE)-interval '5 months', date_trunc('month',CURRENT_DATE), interval '1 month') m ORDER BY m");
+        $in = array_column(rows("SELECT ym, sum(a) AS v FROM (SELECT to_char(donated_on,'YYYY-MM') ym, amount a FROM donations WHERE status='verified' UNION ALL SELECT to_char(txn_date,'YYYY-MM'), amount FROM income) x GROUP BY ym"), 'v', 'ym');
+        $out = array_column(rows("SELECT to_char(txn_date,'YYYY-MM') ym, sum(amount) v FROM expenses GROUP BY 1"), 'v', 'ym');
+        $max = max(1, ...array_map(fn($m) => max((float)($in[$m['ym']] ?? 0), (float)($out[$m['ym']] ?? 0)), $mon));
+        $h .= '<div class="col-lg-8"><div class="card h-100"><div class="card-body"><h2 class="h5">Income and expenses, last 6 months</h2><div class="bars">';
+        foreach ($mon as $m) {
+            $i = (float)($in[$m['ym']] ?? 0); $o = (float)($out[$m['ym']] ?? 0);
+            $h .= '<div class="bar-col"><div class="bar-pair"><span class="bar in" style="height:' . round($i / $max * 100) . '%" title="Income ' . e(money($i)) . '"></span><span class="bar out" style="height:' . round($o / $max * 100) . '%" title="Expenses ' . e(money($o)) . '"></span></div><small>' . e($m['lbl']) . '</small></div>';
+        }
+        $h .= '</div><ul class="legend"><li><i style="background:#0B7A4B"></i>Income (incl. verified donations)</li><li><i style="background:#1769AA"></i>Expenses</li></ul>' . (array_sum($in) + array_sum($out) ? '' : '<p class="text-secondary small mb-0">No transactions yet. Bars appear as you record them.</p>') . '</div></div></div>';
+    }
+    $h .= '</div>';
 
     $notes = [];
     if ($n = (int)val("SELECT count(*) FROM members WHERE status='pending'")) $notes[] = [$n . ' member application(s) awaiting approval', '/admin/m/members?status=pending'];

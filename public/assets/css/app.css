@@ -74,3 +74,23 @@ input,select,textarea{max-width:100%}
 .hero .tower{display:none}.hero .moon{top:1.2rem;right:6%}
 .soon{padding:2.2rem 1rem 170px}
 @media(max-width:700px){.soon{padding-top:3.6rem}.soon .tower{height:24%;bottom:110px;left:0}.soon .tower.right{left:auto;right:0}.tower{transform:scale(.7);transform-origin:bottom}}
+
+/* ---------- dashboard ---------- */
+.stat{border:0;color:#fff;overflow:hidden;position:relative}
+.stat .card-body{position:relative;z-index:1}
+.stat i{color:rgba(255,255,255,.9)!important;font-size:1.7rem}.stat-label{color:rgba(255,255,255,.85)}
+.stat::after{content:"";position:absolute;right:-26px;bottom:-26px;width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,.14)}
+.tone-green{background:linear-gradient(135deg,#0B7A4B,#13a368)}.tone-blue{background:linear-gradient(135deg,#1769AA,#2c8fd8)}
+.tone-amber{background:linear-gradient(135deg,#c98a0a,#f0b73d)}.tone-teal{background:linear-gradient(135deg,#0c7a80,#22aab0)}
+.tone-rose{background:linear-gradient(135deg,#b8324f,#e0587a)}.tone-navy{background:linear-gradient(135deg,#10243A,#2a4d75)}
+.donut{width:170px;height:170px;border-radius:50%;margin:1rem auto;display:grid;place-items:center;-webkit-mask:radial-gradient(circle,transparent 52%,#000 53%);mask:radial-gradient(circle,transparent 52%,#000 53%);position:relative}
+.donut span{display:none}
+.legend{list-style:none;padding:0;margin:.5rem 0 0;display:flex;flex-wrap:wrap;gap:.4rem 1rem;font-size:.85rem}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:.35rem}
+.bars{display:flex;align-items:flex-end;gap:.6rem;height:190px;margin-top:1rem;border-bottom:2px solid var(--bs-border-color);padding:0 .3rem}
+.bar-col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center}
+.bar-pair{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:4px}
+.bar{display:block;width:40%;max-width:26px;min-height:3px;border-radius:6px 6px 0 0;transform-origin:bottom;animation:grow .8s ease both}
+.bar.in{background:linear-gradient(#13a368,#0B7A4B)}.bar.out{background:linear-gradient(#2c8fd8,#1769AA)}
+.bar-col small{margin-top:.3rem;color:var(--bs-secondary-color)}
+@keyframes grow{from{transform:scaleY(0)}}

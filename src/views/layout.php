@@ -12,7 +12,7 @@ $admin = $layout === 'admin' ? current_admin() : null;
 <link rel="stylesheet" href="/assets/vendor/bootstrap.min.css">
 <link rel="stylesheet" href="/assets/vendor/bi/bootstrap-icons.min.css">
 <link rel="stylesheet" href="/assets/vendor/fonts.css?v=2">
-<link rel="stylesheet" href="/assets/css/app.css?v=2">
+<link rel="stylesheet" href="/assets/css/app.css?v=3">
 <script src="/assets/js/theme.js"></script>
 </head>
 <body>
