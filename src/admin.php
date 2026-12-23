@@ -44,7 +44,7 @@ function admin_login(): void
         if (rate_limited("admin:$email")) { http_response_code(429); $err = 'Too many failed attempts. Try again in 15 minutes.'; }
         else {
             $user = check_login("admin:$email", row('SELECT * FROM administrators WHERE email=? AND is_active', [$email]), (string)($_POST['password'] ?? ''));
-            if ($user) { start_admin_session($user); log_activity('login'); redirect('/admin'); }
+            if ($user) { start_admin_session($user); log_activity('login'); if ($user['role'] === 'superadmin') auto_backup_if_due(); redirect('/admin'); }
             $err = 'Email or password is incorrect.';
         }
     }
@@ -229,15 +229,8 @@ function admin_password(): void
 
 const BACKUP_TABLES = ['administrators', 'files', 'members', 'member_documents', 'sports_categories', 'tournaments', 'teams', 'players', 'matches', 'events', 'event_registrations', 'notices', 'donations', 'income', 'expenses', 'welfare_projects', 'beneficiaries', 'gallery', 'documents', 'activity_logs', 'website_settings'];
 
-function admin_backup(): void
+function make_backup(): string
 {
-    require_admin(['superadmin']);
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        page('Backup', '<h1 class="h3 mb-3">Backup</h1><div class="card card-body"><p>Downloads every record and uploaded file as one compressed file. It contains private data and password hashes, so keep it somewhere safe. Restoring is described in BACKUP.md.</p><form method="post">' . csrf_field() . '<button class="btn btn-primary">Download backup now</button></form></div>', 'admin');
-        return;
-    }
-    csrf_check();
-    log_activity('backup downloaded');
     $out = ['app' => 'bsw', 'version' => 1, 'created' => date('c'), 'tables' => []];
     db()->beginTransaction();
     db()->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
@@ -248,7 +241,51 @@ function admin_backup(): void
         $out['tables'][$tb] = $data;
     }
     db()->commit();
+    return gzencode(json_encode($out, JSON_UNESCAPED_UNICODE));
+}
+/** Stores a backup inside the database and keeps only the newest 5. */
+function save_backup_online(string $kind): void
+{
+    $gz = make_backup();
+    $st = db()->prepare('INSERT INTO backups(kind,size,data) VALUES(?,?,?)');
+    $st->bindValue(1, $kind);
+    $st->bindValue(2, strlen($gz), PDO::PARAM_INT);
+    $st->bindValue(3, $gz, PDO::PARAM_LOB);
+    $st->execute();
+    run('DELETE FROM backups WHERE id NOT IN (SELECT id FROM backups ORDER BY id DESC LIMIT 5)');
+}
+/** Called after a super admin logs in: makes a weekly backup if none is newer than 7 days. */
+function auto_backup_if_due(): void
+{
+    try {
+        if (!val("SELECT 1 FROM backups WHERE created_at > now() - interval '7 days' LIMIT 1")) save_backup_online('auto');
+    } catch (Throwable $e) { error_log('auto backup failed: ' . $e); }
+}
+
+function admin_backup(): void
+{
+    require_admin(['superadmin']);
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        if (query('dl') !== '') {
+            $b = row('SELECT * FROM backups WHERE id=?', [(int)query('dl')]) ?? abort(404);
+            log_activity('backup downloaded', 'saved #' . $b['id']);
+            header('Content-Type: application/gzip');
+            header('Content-Disposition: attachment; filename="bsw-backup-' . date('Y-m-d-His', strtotime($b['created_at'])) . '.json.gz"');
+            echo file_bytes($b['data']);
+            return;
+        }
+        $h = '<div class="d-flex justify-content-between"><h1 class="h3 mb-3">Backup</h1></div><div class="card card-body mb-3"><h2 class="h5">Online backups</h2><p class="text-secondary">Saved inside your online database. Nothing is stored on your computer. A backup is made automatically about once a week when a super admin logs in, and the newest 5 are kept. They protect against mistakes and deleted records. They are in the same database, so download one now and then and keep it somewhere safe in case the whole database is lost.</p><form method="post" class="mb-3">' . csrf_field() . '<input type="hidden" name="action" value="save"><button class="btn btn-primary"><i class="bi bi-cloud-arrow-up"></i> Save backup online now</button></form><div class="table-responsive"><table class="table align-middle mb-0"><tr><th>Date</th><th>Type</th><th>Size</th><th></th></tr>';
+        foreach (rows('SELECT id, kind, size, created_at FROM backups ORDER BY id DESC') as $b) $h .= '<tr><td>' . e(date('d M Y, g:i A', strtotime($b['created_at']))) . '</td><td>' . e($b['kind']) . '</td><td>' . e(round($b['size'] / 1048576, 2)) . ' MB</td><td class="text-end"><a class="btn btn-sm btn-outline-success me-1" href="/admin/backup?dl=' . (int)$b['id'] . '">Download</a>' . action_button('/admin/backup', 'Delete', 'danger', ['action' => 'delete', 'id' => $b['id']], 'Delete this backup?') . '</td></tr>';
+        $h .= '</table></div><p class="small text-secondary mt-2 mb-0">To restore, follow BACKUP.md.</p></div><div class="card card-body"><h2 class="h5">Download a fresh copy</h2><form method="post">' . csrf_field() . '<input type="hidden" name="action" value="download"><button class="btn btn-outline-primary"><i class="bi bi-download"></i> Download backup now</button></form></div>';
+        page('Backup', $h, 'admin');
+        return;
+    }
+    csrf_check();
+    $a = post('action');
+    if ($a === 'save') { save_backup_online('manual'); log_activity('backup saved online'); flash('Backup saved online.'); redirect('/admin/backup'); }
+    if ($a === 'delete') { run('DELETE FROM backups WHERE id=?', [(int)post('id')]); log_activity('backup deleted'); flash('Backup deleted.'); redirect('/admin/backup'); }
+    log_activity('backup downloaded');
     header('Content-Type: application/gzip');
     header('Content-Disposition: attachment; filename="bsw-backup-' . date('Y-m-d-His') . '.json.gz"');
-    echo gzencode(json_encode($out, JSON_UNESCAPED_UNICODE));
+    echo make_backup();
 }

@@ -244,3 +244,11 @@ INSERT INTO website_settings(key,value) VALUES
  ('contact_phone',''),
  ('contact_email','')
 ON CONFLICT (key) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS backups (
+  id SERIAL PRIMARY KEY,
+  kind VARCHAR(10) NOT NULL DEFAULT 'manual',
+  size INTEGER NOT NULL,
+  data BYTEA NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

@@ -100,9 +100,11 @@ for p in ['/admin/m/donations', '/admin/reports', '/admin/settings', '/admin/use
 check('Editor allowed: members', ed.get(BASE + '/admin/m/members').status_code == 200)
 check('Editor dashboard hides money', '৳' not in ed.get(BASE + '/admin').text)
 
-r = post(admin, '/admin/backup', {}); b = json.loads(gzip.decompress(r.content)); check('Backup download', b['tables']['members'] and b['tables']['files'])
+r = post(admin, '/admin/backup', {'action': 'download'}); b = json.loads(gzip.decompress(r.content)); check('Backup download', b['tables']['members'] and b['tables']['files'])
 open(os.environ.get('OUT', '.') + '/backup.json.gz', 'wb').write(r.content)
 
+r = post(admin, '/admin/backup', {'action': 'save'}); check('Save backup online', 'Backup saved online' in r.text)
+dl = re.search(r'/admin/backup\?dl=(\d+)', r.text); check('Online backup downloadable', dl and json.loads(gzip.decompress(admin.get(BASE + '/admin/backup?dl=' + dl.group(1)).content))['app'] == 'bsw')
 r = post(admin, '/admin/settings', {'action': 'launch', 'password': 'nope'}); check('Launch needs correct password', 'not changed' in r.text)
 r = post(admin, '/admin/settings', {'action': 'launch', 'password': 'Passw0rd-long'}); check('Launch switch ON', 'now LIVE' in r.text)
 r = anon.get(BASE + '/'); check('Public homepage after launch', 'Become a member' in r.text and 'First Notice' in r.text)
@@ -120,7 +122,7 @@ post(admin, f'/admin/member-status/{pend}', {'status': 'active'}, form='/admin/m
 r = post(m, '/login', {'email': 'new@test.local', 'password': 'Member-pass-1'}); check('Approved member logs in', 'Member ID' in r.text)
 check('Member downloads ID card', is_pdf(m.get(BASE + '/account?card=1')))
 check('Member cannot reach admin', m.get(BASE + '/admin', allow_redirects=False).status_code == 303)
-db_token = [x for x in json.loads(gzip.decompress(post(admin, '/admin/backup', {}).content))['tables']['members'] if x['id'] == mem][0]['verify_token']
+db_token = [x for x in json.loads(gzip.decompress(post(admin, '/admin/backup', {'action': 'download'}).content))['tables']['members'] if x['id'] == mem][0]['verify_token']
 r = anon.get(BASE + f'/verify/{db_token}'); check('QR verification page', 'Valid active member' in r.text and '01700000000' not in r.text)
 
 post(admin, f'/admin/m/notices/{note}/delete', {}, form='/admin/m/notices'); check('Delete notice', anon.get(BASE + f'/notices/{note}').status_code == 404)
