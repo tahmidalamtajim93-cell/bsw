@@ -8,11 +8,11 @@ $admin = $layout === 'admin' ? current_admin() : null;
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title) ?> · Barakah Sports &amp; Welfare</title>
 <?php if ($layout !== 'public' || !site_launched()): ?><meta name="robots" content="noindex"><?php endif ?>
-<link rel="icon" href="/assets/images/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/images/logo.png" type="image/png">
 <link rel="stylesheet" href="/assets/vendor/bootstrap.min.css">
 <link rel="stylesheet" href="/assets/vendor/bi/bootstrap-icons.min.css">
 <link rel="stylesheet" href="/assets/vendor/fonts.css?v=2">
-<link rel="stylesheet" href="/assets/css/app.css?v=4">
+<link rel="stylesheet" href="/assets/css/app.css?v=6">
 <script src="/assets/js/theme.js"></script>
 </head>
 <body>
@@ -25,7 +25,7 @@ if ($layout === 'admin' && $admin):
 ?>
 <nav class="navbar navbar-dark brandbar sticky-top no-print"><div class="container-fluid">
   <button class="navbar-toggler d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#side" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
-  <a class="navbar-brand me-auto ms-2" href="/admin"><img src="/assets/images/logo.svg" width="32" height="32" alt=""> BSW Admin</a>
+  <a class="navbar-brand me-auto ms-2" href="/admin"><img src="/assets/images/logo.png" height="34" alt=""> BSW Admin</a>
   <button class="btn btn-sm btn-outline-light me-2" data-theme-toggle aria-label="Toggle dark mode"><i class="bi bi-moon-stars"></i></button>
   <form method="post" action="/logout"><?= csrf_field() ?><button class="btn btn-sm btn-light">Log out</button></form>
 </div></nav>
@@ -52,7 +52,7 @@ if ($layout === 'admin' && $admin):
 <?php elseif ($layout === 'public'): $loggedMember = !empty($_SESSION['member_id']); ?>
 <?php if (!site_launched()): ?><div class="preview-bar">Admin preview — visitors still see the Coming Soon page. <a href="/admin">Back to admin</a></div><?php endif ?>
 <nav class="navbar navbar-expand-lg navbar-dark brandbar"><div class="container">
-  <a class="navbar-brand" href="/"><img src="/assets/images/logo.svg" width="36" height="36" alt=""> BSW</a>
+  <a class="navbar-brand" href="/"><img src="/assets/images/logo.png" height="38" alt=""> BSW</a>
   <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
   <div class="collapse navbar-collapse" id="nav"><ul class="navbar-nav ms-auto align-items-lg-center">
     <?php foreach (['notices' => t('News', 'খবর'), 'events' => t('Events', 'ইভেন্ট'), 'sports' => t('Sports', 'খেলাধুলা'), 'welfare' => t('Welfare', 'কল্যাণ'), 'gallery' => t('Gallery', 'গ্যালারি'), 'join' => t('Join', 'যোগ দিন'), ($loggedMember ? 'account' : 'login') => $loggedMember ? t('My account', 'আমার অ্যাকাউন্ট') : t('Member login', 'সদস্য লগইন')] as $u => $l): ?><li class="nav-item"><a class="nav-link" href="/<?= $u ?>"><?= e($l) ?></a></li><?php endforeach ?>

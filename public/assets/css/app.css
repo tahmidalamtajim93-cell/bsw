@@ -114,3 +114,7 @@ input,select,textarea{max-width:100%}
  .donut,.bar,.legend i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .admin-main::before{content:"BARAKAH SPORTS & WELFARE · Bir Ujjali, Kapasia, Gazipur";display:block;text-align:center;font-weight:700;border-bottom:2px solid #0B7A4B;margin-bottom:.8rem;padding-bottom:.4rem}
 }
+.crest{padding:0;background:none;border-radius:0;box-shadow:none;filter:drop-shadow(0 0 26px rgba(255,255,255,.28))}
+.crest img{width:auto;height:150px;border-radius:0}
+.brandbar .navbar-brand img{height:38px;width:auto}
+@media(max-width:700px){.soon .tower{display:none}.crest img{height:120px}}

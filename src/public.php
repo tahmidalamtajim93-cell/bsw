@@ -23,7 +23,7 @@ function coming_soon(): void
     $date = setting('launch_date');
     $ann = setting(LANG === 'bn' ? 'announcement_bn' : 'announcement_en');
     $h = '<main class="soon">' . night_scene() . '<div class="soon-lang"><a href="?lang=en">English</a> · <a href="?lang=bn">বাংলা</a></div><div class="soon-inner">
-    <span class="crest"><img src="/assets/images/logo.svg" width="96" height="96" alt="BSW logo"></span>
+    <span class="crest"><img src="/assets/images/logo.png" height="150" alt="BSW logo"></span>
     <h1>BARAKAH SPORTS &amp; WELFARE</h1>
     <h2>' . e(t('Something meaningful is coming!', 'অর্থবহ কিছু আসছে!')) . '</h2>
     <p>' . e(t('We are preparing our official digital platform.', 'আমরা আমাদের অফিসিয়াল ডিজিটাল প্ল্যাটফর্ম প্রস্তুত করছি।')) . '</p>

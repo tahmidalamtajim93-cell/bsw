@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 function auth_card(string $title, string $inner): string
 {
-    return '<div class="auth-wrap"><div class="card auth-card"><div class="card-body p-4"><img src="/assets/images/logo.svg" width="64" height="64" alt="BSW logo" class="d-block mx-auto mb-3"><h1 class="h4 text-center mb-4">' . e($title) . '</h1>' . $inner . '</div></div></div>';
+    return '<div class="auth-wrap"><div class="card auth-card"><div class="card-body p-4"><img src="/assets/images/logo.png" height="80" alt="BSW logo" class="d-block mx-auto mb-3"><h1 class="h4 text-center mb-4">' . e($title) . '</h1>' . $inner . '</div></div></div>';
 }
 function input(string $name, string $label, string $type = 'text', string $value = '', string $extra = 'required'): string
 {
