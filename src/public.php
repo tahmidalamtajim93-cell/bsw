@@ -231,8 +231,22 @@ function member_account(): void
 /** QR target. Shows only what is needed to confirm membership. */
 function verify_member(string $token): void
 {
-    $m = preg_match('/^[a-f0-9]{32}$/', $token) ? row('SELECT name, membership_no, status FROM members WHERE verify_token=?', [$token]) : null;
+    $m = preg_match('/^[a-f0-9]{32}$/', $token) ? row('SELECT id, name, membership_no, status FROM members WHERE verify_token=?', [$token]) : null;
     if (!$m || !$m['membership_no']) abort(404, 'No membership record matches this code.');
     $ok = $m['status'] === 'active';
-    page('Verify membership', auth_card('Membership verification', '<div class="alert alert-' . ($ok ? 'success' : 'danger') . ' text-center">' . ($ok ? 'Valid active member' : 'Membership is not active') . '</div><p class="text-center mb-0"><strong>' . e($m['name']) . '</strong><br>' . e($m['membership_no']) . '</p>'), 'bare');
+    page('Verify membership', auth_card('Membership verification', '<div class="alert alert-' . ($ok ? 'success' : 'danger') . ' text-center">' . ($ok ? 'Valid active member' : 'Membership is not active') . '</div><p class="text-center mb-0"><strong>' . e($m['name']) . '</strong><br>' . e($m['membership_no']) . '</p>' . attendance_box($m, $token)), 'bare');
+}
+
+/** Only a logged-in admin with attendance switched on sees this. */
+function attendance_box(array $m, string $token): string
+{
+    $adm = current_admin();
+    if (!$adm || !in_array($adm['role'], ['superadmin', 'editor'], true) || empty($_SESSION['att_event'])) return '';
+    $ev = row('SELECT id, title FROM events WHERE id=?', [(int)$_SESSION['att_event']]);
+    if (!$ev) return '';
+    $in = row('SELECT marked_at FROM attendance WHERE event_id=? AND member_id=?', [(int)$ev['id'], (int)$m['id']]);
+    $h = '<hr><p class="small text-center mb-2">Attendance: <strong>' . e($ev['title']) . '</strong></p>';
+    if ($in) return $h . '<div class="alert alert-success text-center fs-5 mb-2">Present since ' . e(date('g:i A', strtotime($in['marked_at']))) . '</div><a class="btn btn-outline-secondary w-100" href="/admin/attendance">Attendance list</a>';
+    if ($m['status'] !== 'active') return $h . '<p class="text-danger text-center">Not an active member. Cannot mark present.</p>';
+    return $h . '<form method="post" action="/admin/attendance-mark">' . csrf_field() . '<input type="hidden" name="token" value="' . e($token) . '"><button class="btn btn-success btn-lg w-100"><i class="bi bi-check2-circle"></i> Mark present</button></form><a class="d-block text-center mt-2" href="/admin/attendance">Attendance list</a>';
 }

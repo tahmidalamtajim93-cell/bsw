@@ -227,7 +227,7 @@ function admin_password(): void
     page('Change password', '<h1 class="h3 mb-3">Change password</h1><form method="post" class="card card-body">' . csrf_field() . input('current', 'Current password', 'password') . input('new', 'New password', 'password', '', 'required minlength="10" autocomplete="new-password"') . '<button class="btn btn-primary align-self-start">Change password</button></form>', 'admin');
 }
 
-const BACKUP_TABLES = ['administrators', 'files', 'members', 'member_documents', 'sports_categories', 'tournaments', 'teams', 'players', 'matches', 'events', 'event_registrations', 'notices', 'donations', 'income', 'expenses', 'welfare_projects', 'beneficiaries', 'gallery', 'documents', 'activity_logs', 'website_settings'];
+const BACKUP_TABLES = ['administrators', 'files', 'members', 'member_documents', 'sports_categories', 'tournaments', 'teams', 'players', 'matches', 'events', 'attendance', 'event_registrations', 'notices', 'donations', 'income', 'expenses', 'welfare_projects', 'beneficiaries', 'gallery', 'documents', 'activity_logs', 'website_settings'];
 
 function make_backup(): string
 {
@@ -288,4 +288,57 @@ function admin_backup(): void
     header('Content-Type: application/gzip');
     header('Content-Disposition: attachment; filename="bsw-backup-' . date('Y-m-d-His') . '.json.gz"');
     echo make_backup();
+}
+
+
+/* ---------- attendance by QR scan ---------- */
+function admin_attendance(): void
+{
+    $a = require_admin(['editor']);
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        $act = post('action');
+        if ($act === 'start' && ($ev = row('SELECT id, title FROM events WHERE id=?', [(int)post('event_id')]))) {
+            $_SESSION['att_event'] = (int)$ev['id'];
+            log_activity('attendance started', $ev['title']);
+            flash('Attendance is on. Scan member ID cards with your phone camera.');
+        } elseif ($act === 'stop') {
+            unset($_SESSION['att_event']);
+            flash('Attendance stopped.');
+        } elseif ($act === 'remove') {
+            run('DELETE FROM attendance WHERE id=?', [(int)post('id')]);
+            log_activity('attendance removed', '#' . (int)post('id'));
+            flash('Removed.');
+        }
+        redirect('/admin/attendance');
+    }
+    $cur = !empty($_SESSION['att_event']) ? row('SELECT * FROM events WHERE id=?', [(int)$_SESSION['att_event']]) : null;
+    $h = '<div class="d-flex flex-wrap gap-2 justify-content-between mb-3"><h1 class="h3 mb-0">Attendance</h1>' . ($cur ? '<button type="button" class="btn btn-outline-secondary no-print" data-print><i class="bi bi-printer"></i> Print</button>' : '') . '</div>';
+    if (!$cur) {
+        $h .= '<div class="card card-body"><p>Choose the event, then scan each member\'s ID card QR code with your phone camera. You must stay logged in on that phone.</p><form method="post" class="row g-2">' . csrf_field() . '<input type="hidden" name="action" value="start"><div class="col-sm-8"><select class="form-select" name="event_id" required aria-label="Event"><option value="">Choose event…</option>';
+        foreach (rows("SELECT id, title, event_date FROM events WHERE status <> 'cancelled' ORDER BY event_date DESC LIMIT 100") as $e) $h .= '<option value="' . (int)$e['id'] . '">' . e($e['title'] . ' (' . date('d M Y', strtotime($e['event_date'])) . ')') . '</option>';
+        $h .= '</select></div><div class="col-auto"><button class="btn btn-primary"><i class="bi bi-qr-code-scan"></i> Start attendance</button></div></form></div>';
+        page('Attendance', $h, 'admin');
+        return;
+    }
+    $list = rows('SELECT t.id, t.marked_at, m.name, m.membership_no, m.position FROM attendance t JOIN members m ON m.id=t.member_id WHERE t.event_id=? ORDER BY t.marked_at', [(int)$cur['id']]);
+    $h .= '<div class="alert alert-success no-print"><strong>Taking attendance:</strong> ' . e($cur['title']) . '. Scan an ID card QR with your phone camera, open the link, and tap <em>Mark present</em>. ' . action_button('/admin/attendance', 'Stop', 'dark', ['action' => 'stop']) . '</div>';
+    $h .= '<h2 class="h5">' . e($cur['title']) . ' · ' . e(date('d M Y', strtotime($cur['event_date']))) . ' · Present: <span class="badge text-bg-success">' . count($list) . '</span></h2><div class="card"><div class="table-responsive"><table class="table align-middle mb-0"><tr><th>#</th><th>Name</th><th>Member ID</th><th>Position</th><th>Time</th><th class="no-print"></th></tr>';
+    foreach ($list as $i => $r) $h .= '<tr><td>' . ($i + 1) . '</td><td>' . e($r['name']) . '</td><td>' . e($r['membership_no']) . '</td><td>' . e($r['position']) . '</td><td>' . e(date('g:i A', strtotime($r['marked_at']))) . '</td><td class="no-print">' . action_button('/admin/attendance', 'Remove', 'danger', ['action' => 'remove', 'id' => $r['id']], 'Remove this attendance?') . '</td></tr>';
+    if (!$list) $h .= '<tr><td colspan="6" class="text-center text-secondary py-4">Nobody marked present yet.</td></tr>';
+    page('Attendance', $h . '</table></div></div>', 'admin');
+}
+
+function admin_attendance_mark(): void
+{
+    require_admin(['editor']);
+    csrf_check();
+    $tok = post('token');
+    $m = preg_match('/^[a-f0-9]{32}$/', $tok) ? row("SELECT id, name FROM members WHERE verify_token=? AND status='active'", [$tok]) : null;
+    $ev = !empty($_SESSION['att_event']) ? row('SELECT id, title FROM events WHERE id=?', [(int)$_SESSION['att_event']]) : null;
+    if (!$m || !$ev) { flash('Could not mark attendance. Start attendance for an event first.', 'danger'); redirect('/admin/attendance'); }
+    $new = run('INSERT INTO attendance(event_id,member_id,marked_by) VALUES(?,?,?) ON CONFLICT (event_id,member_id) DO NOTHING', [(int)$ev['id'], (int)$m['id'], (int)$_SESSION['admin_id']])->rowCount();
+    if ($new) log_activity('attendance', $m['name'] . ' @ ' . $ev['title']);
+    flash($new ? $m['name'] . ' marked present.' : $m['name'] . ' was already marked present.', $new ? 'success' : 'warning');
+    redirect('/verify/' . $tok);
 }

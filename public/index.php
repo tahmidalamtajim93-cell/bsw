@@ -33,6 +33,8 @@ if ($first === 'admin') {
         case 'member-status': if (!$isPost) abort(405); admin_member_status($num(2)); break;
         case 'idcard': require_admin(['editor']); pdf_id_card(row('SELECT * FROM members WHERE id=?', [$num(2)]) ?? abort(404));
         case 'receipt': pdf_receipt($num(2));
+        case 'attendance': admin_attendance(); break;
+        case 'attendance-mark': if (!$isPost) abort(405); admin_attendance_mark(); break;
         case 'reports': admin_reports(); break;
         case 'settings': admin_settings(); break;
         case 'users': admin_users(); break;

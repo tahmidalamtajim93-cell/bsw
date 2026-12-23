@@ -42,6 +42,7 @@ if ($layout === 'admin' && $admin):
     echo $link('/admin', 'speedometer2', 'Dashboard', 'navy');
     foreach ($groups as $g => $items): ?><h6><?= e($g) ?></h6><?php foreach ($items as $k => $label) echo $link('/admin/m/' . $k, $icons[$k] ?? 'circle', $label, $tone[$g] ?? 'blue'); endforeach ?>
     <h6>System</h6>
+    <?php if ($admin['role'] !== 'finance') echo $link('/admin/attendance', 'qr-code-scan', 'Attendance (QR scan)', 'green') ?>
     <?php if ($admin['role'] !== 'editor') echo $link('/admin/reports', $icons['reports'], 'Financial reports', 'navy') ?>
     <?php if ($admin['role'] === 'superadmin') echo $link('/admin/settings', $icons['settings'], 'Launch & settings', 'navy') . $link('/admin/users', $icons['users'], 'Administrators', 'navy') . $link('/admin/backup', $icons['backup'], 'Backup', 'navy') ?>
     <?= $link('/admin/password', $icons['password'], 'Change password', 'navy') ?>

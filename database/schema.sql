@@ -252,3 +252,12 @@ CREATE TABLE IF NOT EXISTS backups (
   data BYTEA NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS attendance (
+  id SERIAL PRIMARY KEY,
+  event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+  marked_by INTEGER REFERENCES administrators(id) ON DELETE SET NULL,
+  marked_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (event_id, member_id)
+);
