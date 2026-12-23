@@ -342,3 +342,39 @@ function admin_attendance_mark(): void
     flash($new ? $m['name'] . ' marked present.' : $m['name'] . ' was already marked present.', $new ? 'success' : 'warning');
     redirect('/verify/' . $tok);
 }
+
+
+/* ---------- admin gives a member a username and password ---------- */
+function admin_member_login(int $id): void
+{
+    require_admin(['editor']);
+    $m = row('SELECT id, name, username, status, (password_hash IS NOT NULL) AS has_login FROM members WHERE id=?', [$id]) ?? abort(404);
+    $err = '';
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        if (post('action') === 'remove') {
+            run('UPDATE members SET username=NULL, password_hash=NULL WHERE id=?', [$id]);
+            log_activity('member login removed', "#$id");
+            flash('Login removed. The member can no longer log in.');
+            redirect('/admin/m/members');
+        }
+        $u = strtolower(post('username'));
+        $pw = (string)($_POST['password'] ?? '');
+        if (!preg_match('/^[a-z0-9._-]{4,30}$/', $u)) $err = 'Username: 4 to 30 characters, lowercase letters, numbers, dot, dash or underscore.';
+        elseif ($p = password_problem($pw)) $err = $p;
+        else {
+            try {
+                run('UPDATE members SET username=?, password_hash=? WHERE id=?', [$u, password_hash($pw, PASSWORD_DEFAULT), $id]);
+                log_activity('member login set', "#$id $u");
+                flash('Login saved. Username: ' . $u . '. Give the member this username and the password you typed. Only active members can log in, after the website launches.');
+                redirect('/admin/m/members');
+            } catch (PDOException $ex) { $err = $ex->getCode() === '23505' ? 'This username is already taken.' : 'Could not save.'; }
+        }
+    }
+    $suggest = $m['username'] ?? strtolower(preg_replace('/[^a-z0-9]/i', '', explode(' ', $m['name'])[0])) . random_int(100, 999);
+    $pw = substr(str_shuffle('abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'), 0, 10) . random_int(10, 99);
+    $h = '<a href="/admin/m/members">&larr; Members</a><h1 class="h3 my-3">Member login: ' . e($m['name']) . '</h1>' . ($m['status'] !== 'active' ? '<div class="alert alert-warning">This member is <strong>' . e($m['status']) . '</strong>. The login works only after the member is <em>active</em>.</div>' : '') . ($err ? '<div class="alert alert-danger">' . e($err) . '</div>' : '')
+        . '<form method="post" class="card card-body" autocomplete="off">' . csrf_field() . input('username', 'Username', 'text', post('username') ?: $suggest, 'required pattern="[a-z0-9._-]{4,30}" autocapitalize="none"') . input('password', 'Password (shown so you can pass it on; the member can change it later)', 'text', $pw, 'required minlength="10" autocomplete="off"') . '<div><button class="btn btn-primary">Save login</button></div></form>';
+    if ($m['has_login']) $h .= '<form method="post" class="mt-3" data-confirm="Remove this member\'s login?">' . csrf_field() . '<input type="hidden" name="action" value="remove"><button class="btn btn-outline-danger">Remove login</button></form>';
+    page('Member login', $h, 'admin');
+}

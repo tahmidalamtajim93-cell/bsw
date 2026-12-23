@@ -209,15 +209,15 @@ function member_login(): void
     $err = '';
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
-        $email = strtolower(post('email'));
+        $email = strtolower(post('email')); // username or email
         if (rate_limited("member:$email")) $err = 'Too many failed attempts. Try again in 15 minutes.';
         else {
-            $u = check_login("member:$email", row("SELECT * FROM members WHERE email=? AND status='active' AND password_hash IS NOT NULL", [$email]), (string)($_POST['password'] ?? ''));
+            $u = check_login("member:$email", row("SELECT * FROM members WHERE (lower(username)=? OR email=?) AND status='active' AND password_hash IS NOT NULL", [$email, $email]), (string)($_POST['password'] ?? ''));
             if ($u) { session_regenerate_id(true); unset($_SESSION['admin_id'], $_SESSION['csrf']); $_SESSION['member_id'] = (int)$u['id']; redirect('/account'); }
             $err = t('Login failed. Check your details; new applications need approval first.', 'লগইন হয়নি। তথ্য যাচাই করুন; নতুন আবেদন আগে অনুমোদিত হতে হবে।');
         }
     }
-    page(t('Member login', 'সদস্য লগইন'), '<div class="container py-4 narrow"><h1 class="h3">' . e(t('Member login', 'সদস্য লগইন')) . '</h1>' . ($err ? '<div class="alert alert-danger">' . e($err) . '</div>' : '') . '<form method="post" class="card card-body">' . csrf_field() . input('email', t('Email', 'ইমেইল'), 'email', post('email')) . input('password', t('Password', 'পাসওয়ার্ড'), 'password') . '<button class="btn btn-primary">' . e(t('Log in', 'লগইন')) . '</button></form></div>');
+    page(t('Member login', 'সদস্য লগইন'), '<div class="container py-4 narrow"><h1 class="h3">' . e(t('Member login', 'সদস্য লগইন')) . '</h1>' . ($err ? '<div class="alert alert-danger">' . e($err) . '</div>' : '') . '<form method="post" class="card card-body">' . csrf_field() . input('email', t('Username or email', 'ইউজারনেম বা ইমেইল'), 'text', post('email'), 'required autocapitalize="none" autocomplete="username"') . input('password', t('Password', 'পাসওয়ার্ড'), 'password') . '<button class="btn btn-primary">' . e(t('Log in', 'লগইন')) . '</button></form></div>');
 }
 
 function member_account(): void
@@ -225,7 +225,15 @@ function member_account(): void
     $m = empty($_SESSION['member_id']) ? null : row("SELECT * FROM members WHERE id=? AND status='active'", [(int)$_SESSION['member_id']]);
     if (!$m) redirect('/login');
     if (query('card') === '1') pdf_id_card($m);
-    page(t('My account', 'আমার অ্যাকাউন্ট'), '<div class="container py-4 narrow"><h1 class="h3">' . e($m['name']) . '</h1><div class="card card-body">' . img_tag($m['photo_id'], $m['name'], 'avatar mb-3') . '<dl class="row mb-0"><dt class="col-5">' . e(t('Member ID', 'সদস্য নম্বর')) . '</dt><dd class="col-7">' . e($m['membership_no']) . '</dd><dt class="col-5">' . e(t('Phone', 'ফোন')) . '</dt><dd class="col-7">' . e($m['phone']) . '</dd><dt class="col-5">' . e(t('Address', 'ঠিকানা')) . '</dt><dd class="col-7">' . e($m['address']) . '</dd></dl></div><a class="btn btn-success mt-3" href="/account?card=1">' . e(t('Download ID card (PDF)', 'আইডি কার্ড ডাউনলোড')) . '</a><form method="post" action="/logout" class="mt-3">' . csrf_field() . '<button class="btn btn-outline-secondary">' . e(t('Log out', 'লগআউট')) . '</button></form></div>');
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        $new = (string)($_POST['new'] ?? '');
+        if (!password_verify((string)($_POST['current'] ?? ''), (string)$m['password_hash'])) flash(t('Current password is wrong.', 'বর্তমান পাসওয়ার্ড ভুল।'), 'danger');
+        elseif ($p = password_problem($new)) flash($p, 'danger');
+        else { run('UPDATE members SET password_hash=? WHERE id=?', [password_hash($new, PASSWORD_DEFAULT), (int)$m['id']]); session_regenerate_id(true); flash(t('Password changed.', 'পাসওয়ার্ড বদলানো হয়েছে।')); }
+        redirect('/account');
+    }
+    page(t('My account', 'আমার অ্যাকাউন্ট'), '<div class="container py-4 narrow"><h1 class="h3">' . e($m['name']) . '</h1><div class="card card-body">' . img_tag($m['photo_id'], $m['name'], 'avatar mb-3') . '<dl class="row mb-0"><dt class="col-5">' . e(t('Member ID', 'সদস্য নম্বর')) . '</dt><dd class="col-7">' . e($m['membership_no']) . '</dd><dt class="col-5">' . e(t('Phone', 'ফোন')) . '</dt><dd class="col-7">' . e($m['phone']) . '</dd><dt class="col-5">' . e(t('Address', 'ঠিকানা')) . '</dt><dd class="col-7">' . e($m['address']) . '</dd></dl></div><a class="btn btn-success mt-3" href="/account?card=1">' . e(t('Download ID card (PDF)', 'আইডি কার্ড ডাউনলোড')) . '</a><form method="post" class="card card-body mt-3">' . csrf_field() . '<h2 class="h5">' . e(t('Change password', 'পাসওয়ার্ড বদলান')) . '</h2>' . input('current', t('Current password', 'বর্তমান পাসওয়ার্ড'), 'password') . input('new', t('New password (10+ characters)', 'নতুন পাসওয়ার্ড (১০+ অক্ষর)'), 'password', '', 'required minlength="10" autocomplete="new-password"') . '<button class="btn btn-primary align-self-start">' . e(t('Change password', 'পাসওয়ার্ড বদলান')) . '</button></form><form method="post" action="/logout" class="mt-3">' . csrf_field() . '<button class="btn btn-outline-secondary">' . e(t('Log out', 'লগআউট')) . '</button></form></div>');
 }
 
 /** QR target. Shows only what is needed to confirm membership. */

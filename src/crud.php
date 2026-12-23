@@ -167,6 +167,7 @@ function module_list(string $key, array $mod): void
         if ($key === 'members') {
             if ($r['status'] === 'pending') $h .= action_button("/admin/member-status/$id", 'Approve', 'success', ['status' => 'active']) . action_button("/admin/member-status/$id", 'Reject', 'warning', ['status' => 'rejected']);
             if ($r['status'] === 'active') $h .= '<a class="btn btn-sm btn-outline-success me-1" href="/admin/idcard/' . $id . '">ID card</a>';
+            $h .= '<a class="btn btn-sm btn-outline-secondary me-1" href="/admin/member-login/' . $id . '"><i class="bi bi-key"></i> Login</a>';
         }
         if ($key === 'donations' && $r['status'] === 'verified') $h .= '<a class="btn btn-sm btn-outline-success me-1" href="/admin/receipt/' . $id . '">Receipt</a>';
         $h .= '<a class="btn btn-sm btn-outline-primary me-1" href="/admin/m/' . $key . '/' . $id . '">Edit</a>' . action_button("/admin/m/$key/$id/delete", 'Delete', 'danger', [], 'Delete this record permanently?') . '</td></tr>';

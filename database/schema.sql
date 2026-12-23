@@ -261,3 +261,6 @@ CREATE TABLE IF NOT EXISTS attendance (
   marked_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (event_id, member_id)
 );
+
+ALTER TABLE members ADD COLUMN IF NOT EXISTS username VARCHAR(40);
+CREATE UNIQUE INDEX IF NOT EXISTS members_username_uq ON members (lower(username));
