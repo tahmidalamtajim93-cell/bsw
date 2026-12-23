@@ -94,3 +94,23 @@ input,select,textarea{max-width:100%}
 .bar.in{background:linear-gradient(#13a368,#0B7A4B)}.bar.out{background:linear-gradient(#2c8fd8,#1769AA)}
 .bar-col small{margin-top:.3rem;color:var(--bs-secondary-color)}
 @keyframes grow{from{transform:scaleY(0)}}
+
+/* ---------- graphical sidebar ---------- */
+.sidebar .nav-i{display:flex;align-items:center;gap:.65rem;padding:.38rem .5rem;margin-bottom:2px;font-weight:500}
+.sidebar .ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;flex:none;font-size:.95rem;transition:transform .15s}
+.sidebar .nav-i:hover .ico{transform:scale(1.1)}
+.t-green .ico{background:linear-gradient(135deg,#0B7A4B,#13a368)}.t-blue .ico{background:linear-gradient(135deg,#1769AA,#2c8fd8)}
+.t-amber .ico{background:linear-gradient(135deg,#c98a0a,#f0b73d)}.t-rose .ico{background:linear-gradient(135deg,#b8324f,#e0587a)}
+.t-teal .ico{background:linear-gradient(135deg,#0c7a80,#22aab0)}.t-navy .ico{background:linear-gradient(135deg,#10243A,#2a4d75)}
+.sidebar .nav-i.on{background:rgba(11,122,75,.13);color:var(--bsw-green);font-weight:700;box-shadow:inset 3px 0 0 var(--bsw-green)}
+.sidebar h6{display:flex;align-items:center;gap:.5rem}.sidebar h6::after{content:"";flex:1;height:1px;background:var(--bs-border-color)}
+@media print{
+ .sidebar,.brandbar,.preview-bar,.alert,.site-footer,.offcanvas-backdrop{display:none!important}
+ .admin-shell{display:block}.admin-main{padding:0!important}
+ body{background:#fff!important;color:#000}
+ .card{box-shadow:none!important;border:1px solid #bbb!important}
+ .stat{color:#000!important;background:#fff!important;border:1px solid #999!important}.stat i,.stat-label{color:#000!important}.stat::after{display:none}
+ .table-responsive{overflow:visible!important}a{color:#000!important;text-decoration:none!important}
+ .donut,.bar,.legend i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .admin-main::before{content:"BARAKAH SPORTS & WELFARE · Bir Ujjali, Kapasia, Gazipur";display:block;text-align:center;font-weight:700;border-bottom:2px solid #0B7A4B;margin-bottom:.8rem;padding-bottom:.4rem}
+}

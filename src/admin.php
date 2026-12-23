@@ -76,7 +76,7 @@ function admin_dashboard(): void
         array_push($stats, ['Total donations', money($t['donations']), 'heart-fill'], ['Total income (incl. donations)', money($t['income']), 'arrow-down-circle'], ['Total expenses', money($t['expenses']), 'arrow-up-circle'], ['Current balance', money($t['balance']), 'wallet2']);
     }
     $launched = site_launched();
-    $h = '<h1 class="h3">Welcome, ' . e($a['name']) . '</h1><p class="text-secondary">' . date('l, d F Y · g:i A') . ' (Asia/Dhaka)</p>';
+    $h = '<div class="d-flex justify-content-between"><h1 class="h3">Welcome, ' . e($a['name']) . '</h1><button type="button" class="btn btn-outline-secondary btn-sm align-self-start no-print" data-print><i class="bi bi-printer"></i> Print</button></div><p class="text-secondary">' . date('l, d F Y · g:i A') . ' (Asia/Dhaka)</p>';
     $h .= '<div class="alert alert-' . ($launched ? 'success' : 'info') . '">' . ($launched ? 'The public website is <strong>LIVE</strong>.' : 'Pre-launch mode: visitors see the Coming Soon page. <a href="/preview">Preview the public website</a>.') . '</div>';
     $h .= '<div class="row g-3 mb-4">';
     $tones = ['green', 'blue', 'amber', 'teal', 'rose', 'green', 'blue', 'navy'];

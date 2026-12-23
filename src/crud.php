@@ -137,8 +137,8 @@ function module_list(string $key, array $mod): void
     $refs = [];
     foreach ($cols as $n => $f) if ($f[1] === 'ref') $refs[$n] = ref_options($f[2]['ref']);
 
-    $h = '<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">' . e($title) . ' <span class="badge text-bg-secondary">' . $total . '</span></h1><a class="btn btn-primary" href="/admin/m/' . $key . '/new">+ Add new</a></div>';
-    $h .= '<form class="row g-2 mb-3" method="get"><div class="col-sm"><input class="form-control" name="q" value="' . e($q) . '" placeholder="Search…" aria-label="Search"></div>';
+    $h = '<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">' . e($title) . ' <span class="badge text-bg-secondary">' . $total . '</span></h1><span class="no-print"><button type="button" class="btn btn-outline-secondary me-2" data-print><i class="bi bi-printer"></i> Print</button><a class="btn btn-primary" href="/admin/m/' . $key . '/new">+ Add new</a></span></div>';
+    $h .= '<form class="row g-2 mb-3 no-print" method="get"><div class="col-sm"><input class="form-control" name="q" value="' . e($q) . '" placeholder="Search…" aria-label="Search"></div>';
     if (isset($fields['status'])) {
         $h .= '<div class="col-sm-3"><select class="form-select" name="status" aria-label="Status"><option value="">All statuses</option>';
         foreach ($fields['status'][2]['opts'] as $o) $h .= '<option' . ($o === $filter ? ' selected' : '') . '>' . e($o) . '</option>';
@@ -147,7 +147,7 @@ function module_list(string $key, array $mod): void
     $h .= '<div class="col-auto"><button class="btn btn-outline-primary">Filter</button></div></form>';
     $h .= '<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr>';
     foreach ($cols as $f) $h .= '<th>' . e(preg_replace('/ \(.*/', '', $f[0])) . '</th>';
-    $h .= '<th class="text-end">Actions</th></tr></thead><tbody>';
+    $h .= '<th class="text-end no-print">Actions</th></tr></thead><tbody>';
     foreach ($data as $r) {
         $h .= '<tr>';
         foreach ($cols as $n => $f) {
@@ -163,7 +163,7 @@ function module_list(string $key, array $mod): void
             } . '</td>';
         }
         $id = (int)$r['id'];
-        $h .= '<td class="text-end text-nowrap">';
+        $h .= '<td class="text-end text-nowrap no-print">';
         if ($key === 'members') {
             if ($r['status'] === 'pending') $h .= action_button("/admin/member-status/$id", 'Approve', 'success', ['status' => 'active']) . action_button("/admin/member-status/$id", 'Reject', 'warning', ['status' => 'rejected']);
             if ($r['status'] === 'active') $h .= '<a class="btn btn-sm btn-outline-success me-1" href="/admin/idcard/' . $id . '">ID card</a>';
@@ -174,7 +174,7 @@ function module_list(string $key, array $mod): void
     if (!$data) $h .= '<tr><td colspan="' . (count($cols) + 1) . '" class="text-center text-secondary py-4">No records yet.</td></tr>';
     $h .= '</tbody></table></div></div>';
     if ($total > 25) {
-        $h .= '<nav class="mt-3"><ul class="pagination flex-wrap">';
+        $h .= '<nav class="mt-3 no-print"><ul class="pagination flex-wrap">';
         for ($i = 1; $i <= ceil($total / 25); $i++) $h .= '<li class="page-item' . ($i === $pg ? ' active' : '') . '"><a class="page-link" href="?' . e(http_build_query(['q' => $q, 'status' => $filter, 'p' => $i])) . '">' . $i . '</a></li>';
         $h .= '</ul></nav>';
     }
@@ -225,7 +225,7 @@ function module_form(string $key, array $mod, ?array $rec, array $old = [], stri
         }
         $h .= '</div>';
     }
-    $h .= '</div><div class="mt-4"><button class="btn btn-primary px-4">Save</button> <a class="btn btn-link" href="/admin/m/' . $key . '">Cancel</a></div></form>';
+    $h .= '</div><div class="mt-4"><button class="btn btn-primary px-4">Save</button> <button type="button" class="btn btn-outline-secondary" data-print><i class="bi bi-printer"></i> Print</button> <a class="btn btn-link" href="/admin/m/' . $key . '">Cancel</a></div></form>';
     page($title, $h, 'admin');
 }
 

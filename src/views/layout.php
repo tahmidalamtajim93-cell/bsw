@@ -12,7 +12,7 @@ $admin = $layout === 'admin' ? current_admin() : null;
 <link rel="stylesheet" href="/assets/vendor/bootstrap.min.css">
 <link rel="stylesheet" href="/assets/vendor/bi/bootstrap-icons.min.css">
 <link rel="stylesheet" href="/assets/vendor/fonts.css?v=2">
-<link rel="stylesheet" href="/assets/css/app.css?v=3">
+<link rel="stylesheet" href="/assets/css/app.css?v=4">
 <script src="/assets/js/theme.js"></script>
 </head>
 <body>
@@ -31,13 +31,21 @@ if ($layout === 'admin' && $admin):
 </div></nav>
 <div class="admin-shell">
   <aside class="offcanvas-lg offcanvas-start sidebar no-print" tabindex="-1" id="side"><div class="offcanvas-body d-block p-3">
-    <a href="/admin"><i class="bi bi-speedometer2"></i> Dashboard</a>
-    <?php foreach ($groups as $g => $items): ?><h6><?= e($g) ?></h6><?php foreach ($items as $k => $label): ?><a href="/admin/m/<?= $k ?>"><?= e($label) ?></a><?php endforeach; endforeach ?>
+    <?php
+    $icons = ['members'=>'people-fill','member_documents'=>'folder2-open','sports_categories'=>'trophy','tournaments'=>'award-fill','teams'=>'shield-shaded','players'=>'person-arms-up','matches'=>'calendar2-check','events'=>'calendar-event-fill','event_registrations'=>'ticket-perforated','notices'=>'megaphone-fill','gallery'=>'images','documents'=>'file-earmark-text','donations'=>'heart-fill','income'=>'arrow-down-circle-fill','expenses'=>'arrow-up-circle-fill','welfare_projects'=>'hand-thumbs-up-fill','beneficiaries'=>'shield-lock-fill','reports'=>'bar-chart-line-fill','settings'=>'rocket-takeoff-fill','users'=>'person-gear','backup'=>'cloud-arrow-down-fill','password'=>'key-fill','preview'=>'eye-fill'];
+    $tone = ['People'=>'blue','Sports'=>'green','Activities'=>'amber','Finance'=>'rose','Welfare'=>'teal','System'=>'navy'];
+    $uri = (string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+    $link = function (string $href, string $icon, string $label, string $t) use ($uri) {
+        $on = $href === '/admin' ? $uri === '/admin' : ($uri === $href || str_starts_with($uri, $href . '/'));
+        return '<a class="nav-i t-' . $t . ($on ? ' on' : '') . '" href="' . $href . '"><span class="ico"><i class="bi bi-' . $icon . '"></i></span>' . e($label) . '</a>';
+    };
+    echo $link('/admin', 'speedometer2', 'Dashboard', 'navy');
+    foreach ($groups as $g => $items): ?><h6><?= e($g) ?></h6><?php foreach ($items as $k => $label) echo $link('/admin/m/' . $k, $icons[$k] ?? 'circle', $label, $tone[$g] ?? 'blue'); endforeach ?>
     <h6>System</h6>
-    <?php if ($admin['role'] !== 'editor'): ?><a href="/admin/reports">Financial reports</a><?php endif ?>
-    <?php if ($admin['role'] === 'superadmin'): ?><a href="/admin/settings">Launch &amp; settings</a><a href="/admin/users">Administrators</a><a href="/admin/backup">Backup</a><?php endif ?>
-    <a href="/admin/password">Change password</a>
-    <a href="/preview">Preview public site</a>
+    <?php if ($admin['role'] !== 'editor') echo $link('/admin/reports', $icons['reports'], 'Financial reports', 'navy') ?>
+    <?php if ($admin['role'] === 'superadmin') echo $link('/admin/settings', $icons['settings'], 'Launch & settings', 'navy') . $link('/admin/users', $icons['users'], 'Administrators', 'navy') . $link('/admin/backup', $icons['backup'], 'Backup', 'navy') ?>
+    <?= $link('/admin/password', $icons['password'], 'Change password', 'navy') ?>
+    <?= $link('/preview', $icons['preview'], 'Preview public site', 'navy') ?>
   </div></aside>
   <main class="admin-main"><?= $alerts ?><?= $body ?></main>
 </div>
